@@ -52,6 +52,18 @@ def test_environment_variable_overrides(monkeypatch: pytest.MonkeyPatch) -> None
     assert settings.log_level is LogLevel.DEBUG
 
 
+def test_environment_and_log_level_values_are_case_insensitive(
+    monkeypatch: pytest.MonkeyPatch,
+) -> None:
+    monkeypatch.setenv("RAG_ENVIRONMENT", "Production")
+    monkeypatch.setenv("RAG_LOG_LEVEL", "info")
+
+    settings = Settings()
+
+    assert settings.environment is ApplicationEnvironment.PRODUCTION
+    assert settings.log_level is LogLevel.INFO
+
+
 def test_environment_values_are_parsed(monkeypatch: pytest.MonkeyPatch) -> None:
     monkeypatch.setenv("RAG_DEBUG", "false")
     monkeypatch.setenv("RAG_API_PORT", "9000")

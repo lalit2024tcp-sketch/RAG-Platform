@@ -38,6 +38,18 @@ class Settings(BaseSettings):
     api_port: int = Field(default=8000, ge=1, le=65535)
     log_level: LogLevel = LogLevel.INFO
 
+    @field_validator("environment", mode="before")
+    @classmethod
+    def normalize_environment(cls, value: object) -> object:
+        """Normalize environment names case-insensitively before enum validation."""
+        return value.casefold() if isinstance(value, str) else value
+
+    @field_validator("log_level", mode="before")
+    @classmethod
+    def normalize_log_level(cls, value: object) -> object:
+        """Normalize log-level names case-insensitively before enum validation."""
+        return value.upper() if isinstance(value, str) else value
+
     @field_validator("app_name", "api_host")
     @classmethod
     def require_nonblank(cls, value: str) -> str:

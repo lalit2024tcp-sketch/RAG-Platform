@@ -1,6 +1,9 @@
+from math import inf, nan
+from typing import cast
+
 import pytest
 
-from rag_platform.core.errors import ApplicationError, ErrorCategory
+from rag_platform.core.errors import ApplicationError, ErrorCategory, SafeDetailValue
 
 
 def test_application_error_defaults() -> None:
@@ -51,6 +54,34 @@ def test_public_details_are_optional_and_copied() -> None:
 
     assert error.details == {"field": "api_port", "limit": 65535}
     assert error.to_dict()["details"] == {"field": "api_port", "limit": 65535}
+
+
+def test_public_details_accept_supported_scalar_values() -> None:
+    details: dict[str, SafeDetailValue] = {
+        "text": "safe",
+        "integer": 3,
+        "float": 1.25,
+        "boolean": True,
+        "empty": None,
+    }
+
+    error = ApplicationError("Safe details.", details=details)
+
+    assert error.to_dict()["details"] == details
+
+
+@pytest.mark.parametrize("value", [{"nested": "value"}, ["value"], object()])
+def test_public_details_reject_unsupported_values(value: object) -> None:
+    typed_value = cast(SafeDetailValue, value)
+
+    with pytest.raises(TypeError, match="Public error detail values"):
+        ApplicationError(details={"value": typed_value})
+
+
+@pytest.mark.parametrize("value", [nan, inf, -inf])
+def test_public_details_reject_non_finite_floats(value: float) -> None:
+    with pytest.raises(ValueError, match="floats must be finite"):
+        ApplicationError(details={"value": value})
 
 
 def test_internal_diagnostic_details_are_separate_from_public_details() -> None:
@@ -127,6 +158,24 @@ def test_exception_chaining_preserves_the_original_cause() -> None:
 def test_blank_message_or_code_is_rejected(message: str, code: str, expected: str) -> None:
     with pytest.raises(ValueError, match=expected):
         ApplicationError(message, code=code)
+
+
+@pytest.mark.parametrize("code", ["Uppercase", "with space", "bad-code", "line\nbreak", "a" * 65])
+def test_malformed_error_codes_are_rejected(code: str) -> None:
+    with pytest.raises(ValueError, match="lowercase snake_case"):
+        ApplicationError(code=code)
+
+
+@pytest.mark.parametrize("message", [None, 12])
+def test_non_string_messages_raise_type_error(message: object) -> None:
+    with pytest.raises(TypeError, match="message must be a string"):
+        ApplicationError(message=cast(str, message))
+
+
+@pytest.mark.parametrize("code", [None, 12])
+def test_non_string_codes_raise_type_error(code: object) -> None:
+    with pytest.raises(TypeError, match="Error code must be a string"):
+        ApplicationError(code=cast(str, code))
 
 
 def test_non_enum_category_is_rejected() -> None:

@@ -151,6 +151,8 @@ activemq-data/
 
 # Environments
 .env
+.env.*
+!.env.example
 .envrc
 .venv
 env/
@@ -158,6 +160,23 @@ venv/
 ENV/
 env.bak/
 venv.bak/
+
+# Local credentials and private keys
+.secrets/
+*.pem
+*.key
+*.p12
+*.pfx
+*.ppk
+id_rsa
+id_ed25519
+id_ecdsa
+id_dsa
+!tests/fixtures/**/*.pem
+!tests/fixtures/**/*.key
+!tests/fixtures/**/*.p12
+!tests/fixtures/**/*.pfx
+!tests/fixtures/**/*.ppk
 
 # Conda environments
 conda-meta/
@@ -176,6 +195,10 @@ conda-meta/
 .mypy_cache/
 .dmypy.json
 dmypy.json
+
+# Other Python-generated metadata and caches
+.pyright/
+pip-wheel-metadata/
 
 # Pyre type checker
 .pyre/
